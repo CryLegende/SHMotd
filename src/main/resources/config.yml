@@ -1,0 +1,29 @@
+# SHMotd — la liste des serveurs
+#
+# Ce que le joueur voit dans la liste des serveurs de Minecraft : le texte à deux lignes, l'icône et le nombre de joueurs.
+# Les textes et leurs dates sont dans motds.yml, les icônes dans le dossier icones/ (des PNG de 64 x 64 pixels).
+# Tout se relit à chaud avec /shmotd reload : le texte d'un évènement se prépare à l'avance avec ses dates et s'affiche
+# seul, sans rien faire le jour J.
+#
+# Commande (la console passe toujours) :
+#   /shmotd status    Le texte affiché maintenant, tous les textes avec leurs dates, le nombre de joueurs et les icônes.
+#   /shmotd reload    Relit config.yml, motds.yml, messages.yml et icones/. En cas d'erreur, l'ancienne configuration
+#                     reste en place et le message dit quel fichier est fautif.
+#
+# Permissions (LuckPerms du proxy) : shmotd.admin pour tout, ou shmotd.admin.status et shmotd.admin.reload.
+
+# false : la liste des serveurs reste celle de Velocity.
+actif: true
+
+# Fuseau des dates « du » et « au » de motds.yml.
+fuseau: Europe/Paris
+
+# Le nombre de joueurs affiché.
+joueurs:
+  # Maximum affiché. 0 : celui du proxy (velocity.toml).
+  maximum: 100
+  # Joueurs fictifs : le nombre affiché est celui des joueurs réels multiplié par (1 + pourcentage / 100), arrondi au-dessus.
+  # 0 : le vrai nombre.
+  fictifs-pourcentage: 0
+  # false : le nombre affiché ne dépasse jamais le maximum affiché.
+  depasser-maximum: false

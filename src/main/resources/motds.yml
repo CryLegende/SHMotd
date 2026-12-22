@@ -1,0 +1,29 @@
+# Textes de la liste des serveurs.
+#
+# Chaque entrée porte un nom libre et donne deux lignes (ligne1, ligne2) et une icône. Les lignes s'écrivent en
+# MiniMessage : <red>, <bold>, <gradient:#FFFFFF:#7FD8FF>mot</gradient>, <rainbow>… Elles peuvent contenir
+# <online_players> et <max_players>, remplacés par les nombres affichés. Espaces en début de ligne pour décaler le texte.
+#
+# icone : le nom d'un fichier de icones/ sans « .png ». « random » (ou vide) : une icône au hasard.
+#
+# Quand s'affiche quel texte :
+#   - une entrée avec « du » et/ou « au » ne s'affiche que dans cette période. Dates 2026-12-01 (le jour entier) ou
+#     2026-12-01 18:30, dans le fuseau de config.yml ; « au » est le premier moment où le texte ne s'affiche plus, un jour
+#     sans heure compte en entier. Toujours entre guillemets.
+#   - quand une ou plusieurs entrées datées s'appliquent, elles passent avant les entrées sans date ; le texte
+#     habituel revient seul à la fin de la période.
+#   - s'il y a plusieurs entrées possibles, une est tirée au sort à chaque rafraîchissement de la liste.
+#
+# Pour un évènement : ajouter une entrée avec ses dates, puis /shmotd reload. Rien d'autre à faire le jour J.
+
+motds:
+  habituel:
+    icone: random
+    ligne1: "<bold><gradient:#FFFFFF:#7FD8FF>Mon serveur</gradient></bold>"
+    ligne2: "<gray>Bienvenue ! <white><online_players><gray> joueurs en ligne"
+  fete-exemple:
+    du: "2026-12-01"
+    au: "2027-01-04"
+    icone: random
+    ligne1: "<bold><gradient:#FFFFFF:#7FD8FF>Mon serveur</gradient></bold>"
+    ligne2: "<gradient:#FF4B4B:#FFD36B>Fête</gradient> <white>jusqu'au <gradient:#FFFFFF:#7FD8FF>4 janvier</gradient>"
