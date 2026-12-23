@@ -105,4 +105,14 @@ class MotdsTest {
         }
         assertEquals(java.util.Set.of("a", "b"), vus);
     }
+
+    /** SnakeYAML lit par tranches de 1024 caractères : un émoji coupé au bout d'une tranche rendait le fichier illisible. */
+    @Test
+    void unEmojiSeLitOuQuIlTombeDansLeFichier() {
+        for (int decalage = 990; decalage < 1030; decalage++) {
+            String texte = "#" + "x".repeat(decalage) + "\nmotds:\n  fete:\n    ligne1: \"🎃🎃🎃 fête\"\n    ligne2: \"b\"\n";
+            Object lu = new org.yaml.snakeyaml.Yaml().load(FusionYaml.lecteur(texte));
+            assertEquals("🎃🎃🎃 fête", Motds.depuis((java.util.Map<?, ?>) lu, java.time.ZoneId.of("Europe/Paris")).entrees().get(0).ligne1());
+        }
+    }
 }

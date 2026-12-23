@@ -81,14 +81,14 @@ public class SHMotd {
     private Etat lire() throws Illisible {
         Reglages reglages;
         try {
-            Object config = new Yaml().load(Lecture.lire(dossier, "config.yml", logger));
+            Object config = new Yaml().load(FusionYaml.lecteur(Lecture.lire(dossier, "config.yml", logger)));
             reglages = Reglages.depuis(config instanceof Map<?, ?> m ? m : Map.of());
         } catch (IOException | RuntimeException e) {
             throw new Illisible("config.yml", e);
         }
         Motds motds;
         try {
-            Object liste = new Yaml().load(Lecture.lire(dossier, "motds.yml", logger, "motds"));
+            Object liste = new Yaml().load(FusionYaml.lecteur(Lecture.lire(dossier, "motds.yml", logger, "motds")));
             motds = Motds.depuis(liste instanceof Map<?, ?> m ? m : Map.of(), reglages.fuseau());
         } catch (IOException | RuntimeException e) {
             throw new Illisible("motds.yml", e);
