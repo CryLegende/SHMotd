@@ -19,10 +19,10 @@ record Reglages(boolean actif, ZoneId fuseau, int maximum, double fictifsPourcen
 
     /** Une valeur absente ou du mauvais genre prend celle du jar : le socle l'a déjà dit dans la console. */
     static Reglages depuis(Map<String, Object> racine) {
-        Object nom = racine.getOrDefault("fuseau", "Europe/Paris");
+        Object nom = racine.get("fuseau");
         ZoneId fuseau;
         try {
-            fuseau = ZoneId.of(String.valueOf(nom));
+            fuseau = ZoneId.of(nom == null ? "Europe/Paris" : String.valueOf(nom));
         } catch (DateTimeException e) {
             throw new IllegalArgumentException("fuseau inconnu : " + nom);
         }

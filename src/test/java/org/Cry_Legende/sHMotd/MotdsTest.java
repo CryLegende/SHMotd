@@ -119,6 +119,10 @@ class MotdsTest {
         assertTrue(r.actif());
         assertEquals(100, r.maximum());
         assertThrows(IllegalArgumentException.class, () -> Reglages.depuis(new java.util.HashMap<>(Map.of("fuseau", "Mars/Nord"))));
+        // « fuseau: » laissé vide : la liste des serveurs ne retombe pas sur celle de Velocity
+        Map<String, Object> vide = new java.util.HashMap<>();
+        vide.put("fuseau", null);
+        assertEquals(PARIS, Reglages.depuis(vide).fuseau());
     }
 
     @Test
