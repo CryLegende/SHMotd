@@ -3,6 +3,7 @@ package org.Cry_Legende.sHMotd;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.FusionYaml;
 import org.slf4j.Logger;
 import org.yaml.snakeyaml.Yaml;
 

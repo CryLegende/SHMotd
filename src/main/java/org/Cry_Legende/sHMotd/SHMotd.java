@@ -11,6 +11,7 @@ import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.ServerPing;
 import com.velocitypowered.api.util.Favicon;
+import org.Cry_Legende.socle.FusionYaml;
 import org.slf4j.Logger;
 import org.yaml.snakeyaml.Yaml;
 
