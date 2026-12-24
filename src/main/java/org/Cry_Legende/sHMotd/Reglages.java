@@ -1,5 +1,7 @@
 package org.Cry_Legende.sHMotd;
 
+import org.Cry_Legende.socle.FichierYaml;
+
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.Map;
@@ -15,39 +17,26 @@ import java.util.Map;
  */
 record Reglages(boolean actif, ZoneId fuseau, int maximum, double fictifsPourcentage, boolean depasserMaximum) {
 
-    static Reglages depuis(Map<?, ?> racine) {
-        Map<?, ?> joueurs = racine.get("joueurs") instanceof Map<?, ?> m ? m : Map.of();
+    /** Une valeur absente ou du mauvais genre prend celle du jar : le socle l'a déjà dit dans la console. */
+    static Reglages depuis(Map<String, Object> racine) {
+        Object nom = racine.getOrDefault("fuseau", "Europe/Paris");
         ZoneId fuseau;
-        String nom = String.valueOf(get(racine, "fuseau", "Europe/Paris"));
         try {
-            fuseau = ZoneId.of(nom);
+            fuseau = ZoneId.of(String.valueOf(nom));
         } catch (DateTimeException e) {
             throw new IllegalArgumentException("fuseau inconnu : " + nom);
         }
-        return new Reglages(
-            Boolean.parseBoolean(String.valueOf(get(racine, "actif", "true"))),
-            fuseau,
-            Math.max(0, entier(get(joueurs, "maximum", 0), "joueurs.maximum")),
-            Math.max(0, decimal(get(joueurs, "fictifs-pourcentage", 0), "joueurs.fictifs-pourcentage")),
-            Boolean.parseBoolean(String.valueOf(get(joueurs, "depasser-maximum", "false"))));
+        return new Reglages(vrai(racine, "actif", true), fuseau,
+            Math.max(0, nombre(racine, "joueurs.maximum", 100).intValue()),
+            Math.max(0, nombre(racine, "joueurs.fictifs-pourcentage", 0).doubleValue()),
+            vrai(racine, "joueurs.depasser-maximum", false));
     }
 
-    private static Object get(Map<?, ?> map, String cle, Object defaut) {
-        Object valeur = map.get(cle);
-        return valeur != null ? valeur : defaut;
+    private static boolean vrai(Map<String, Object> racine, String chemin, boolean duJar) {
+        return FichierYaml.valeur(racine, chemin) instanceof Boolean b ? b : duJar;
     }
 
-    private static int entier(Object valeur, String chemin) {
-        if (valeur instanceof Number n) {
-            return n.intValue();
-        }
-        throw new IllegalArgumentException(chemin + " doit etre un nombre");
-    }
-
-    private static double decimal(Object valeur, String chemin) {
-        if (valeur instanceof Number n) {
-            return n.doubleValue();
-        }
-        throw new IllegalArgumentException(chemin + " doit etre un nombre");
+    private static Number nombre(Map<String, Object> racine, String chemin, int duJar) {
+        return FichierYaml.valeur(racine, chemin) instanceof Number n ? n : duJar;
     }
 }

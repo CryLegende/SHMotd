@@ -16,13 +16,16 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 
 /** Les textes de la liste des serveurs (motds.yml) et le choix de celui qui s'affiche à un moment donné. */
 final class Motds {
 
     private static final MiniMessage MINI = MiniMessage.miniMessage();
     private static final DateTimeFormatter DATE_HEURE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final Set<String> OPTIONS = Set.of("du", "au", "icone", "ligne1", "ligne2");
 
     /**
      * Un texte : deux lignes (MiniMessage) et une icône.
@@ -63,9 +66,11 @@ final class Motds {
      * {@code 2026-12-01 18:30}, dans le fuseau des réglages ; {@code au} est le premier instant où le texte ne
      * s'affiche plus, et un jour sans heure compte en entier.
      *
-     * @throws IllegalArgumentException une entrée est incomplète ou ses dates sont illisibles
+     * @param avertir reçoit chaque option inconnue d'une entrée : sans ça, un « fin: » écrit pour « au: » laisserait le
+     *                texte affiché pour toujours
+     * @throws IllegalArgumentException une entrée est incomplète, ses dates ou ses lignes sont illisibles
      */
-    static Motds depuis(Map<?, ?> racine, ZoneId fuseau) {
+    static Motds depuis(Map<?, ?> racine, ZoneId fuseau, Consumer<String> avertir) {
         List<Entree> liste = new ArrayList<>();
         if (racine.get("motds") instanceof Map<?, ?> motds) {
             for (Map.Entry<?, ?> e : motds.entrySet()) {
@@ -73,15 +78,29 @@ final class Motds {
                 if (!(e.getValue() instanceof Map<?, ?> m)) {
                     throw new IllegalArgumentException("motds." + nom + " doit contenir ligne1, ligne2 et icone");
                 }
+                for (Object option : m.keySet()) {
+                    if (!OPTIONS.contains(String.valueOf(option))) {
+                        avertir.accept("motds." + nom + " : l'option « " + option + " » n'existe pas (du, au, icone, ligne1, ligne2).");
+                    }
+                }
                 Instant du = moment(m.get("du"), false, fuseau, nom, "du");
                 Instant au = moment(m.get("au"), true, fuseau, nom, "au");
                 if (du != null && au != null && !au.isAfter(du)) {
-                    throw new IllegalArgumentException("motds." + nom + " : « au » doit venir apres « du »");
+                    throw new IllegalArgumentException("motds." + nom + " : « au » doit venir après « du »");
                 }
                 String l1 = texte(m.get("ligne1"));
                 String l2 = texte(m.get("ligne2"));
                 String icone = texte(m.get("icone")).trim();
-                Component fixe = demandeJoueurs(l1) || demandeJoueurs(l2) ? null : texte(l1, l2, 0, 0);
+                Component modele;
+                try {
+                    // Lu une fois ici, même quand les joueurs restent à écrire : une ligne fausse se voit au chargement,
+                    // pas à chaque rafraîchissement de la liste
+                    modele = texte(l1, l2, 0, 0);
+                } catch (RuntimeException ex) {
+                    throw new IllegalArgumentException("motds." + nom + " : ligne1 ou ligne2 ne se lit pas"
+                        + ((l1 + l2).indexOf('§') >= 0 ? ", les codes § s'écrivent <red>, <bold>…" : " en MiniMessage"));
+                }
+                Component fixe = demandeJoueurs(l1) || demandeJoueurs(l2) ? null : modele;
                 liste.add(new Entree(nom, du, au, icone, l1, l2, fixe));
             }
         }
@@ -161,7 +180,7 @@ final class Motds {
             return LocalDateTime.parse(s, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")).atZone(fuseau).toInstant();
         } catch (DateTimeException e) {
             throw new IllegalArgumentException("motds." + nom + "." + cle + " : date illisible « " + valeur
-                + " » (ecrire 2026-12-01 ou 2026-12-01 18:30)");
+                + " » (écrire 2026-12-01 ou 2026-12-01 18:30)");
         }
     }
 

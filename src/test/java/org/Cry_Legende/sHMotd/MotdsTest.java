@@ -17,9 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MotdsTest {
 
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
+    private static final java.util.List<String> avis = new java.util.ArrayList<>();
 
     private static Motds lire(String yaml) {
-        return Motds.depuis((Map<?, ?>) new Yaml().load(yaml), PARIS);
+        return Motds.depuis((Map<?, ?>) new Yaml().load(yaml), PARIS, avis::add);
     }
 
     private static Instant a(String dateHeureParis) {
@@ -98,6 +99,29 @@ class MotdsTest {
     }
 
     @Test
+    void uneLigneFausseEstRefuseeAuChargementMemeAvecLesJoueurs() {
+        var erreur = assertThrows(IllegalArgumentException.class,
+            () -> lire("motds:\n  x:\n    ligne1: \"§cSkyHand\"\n    ligne2: \"<online_players> joueurs\"\n"));
+        assertTrue(erreur.getMessage().startsWith("motds.x : ") && erreur.getMessage().contains("<red>"), erreur.getMessage());
+    }
+
+    @Test
+    void uneOptionInconnueEstDite() {
+        avis.clear();
+        lire("motds:\n  x:\n    fin: \"2026-12-31\"\n    ligne1: a\n    ligne2: b\n");
+        assertEquals(1, avis.size());
+        assertTrue(avis.getFirst().contains("motds.x") && avis.getFirst().contains("« fin »"), avis::toString);
+    }
+
+    @Test
+    void uneValeurDuMauvaisGenrePrendCelleDuJar() {
+        Reglages r = Reglages.depuis(new java.util.HashMap<>(Map.of("actif", "oui", "joueurs", Map.of("maximum", "cent"))));
+        assertTrue(r.actif());
+        assertEquals(100, r.maximum());
+        assertThrows(IllegalArgumentException.class, () -> Reglages.depuis(new java.util.HashMap<>(Map.of("fuseau", "Mars/Nord"))));
+    }
+
+    @Test
     void plusieursTextesPossiblesSontTousChoisisUnJour() {
         Motds m = lire("motds:\n  a:\n    ligne1: a\n    ligne2: a\n  b:\n    ligne1: b\n    ligne2: b\n");
         java.util.Set<String> vus = new java.util.HashSet<>();
@@ -113,7 +137,7 @@ class MotdsTest {
         for (int decalage = 990; decalage < 1030; decalage++) {
             String texte = "#" + "x".repeat(decalage) + "\nmotds:\n  fete:\n    ligne1: \"🎃🎃🎃 fête\"\n    ligne2: \"b\"\n";
             Object lu = new org.yaml.snakeyaml.Yaml().load(FusionYaml.lecteur(texte));
-            assertEquals("🎃🎃🎃 fête", Motds.depuis((java.util.Map<?, ?>) lu, java.time.ZoneId.of("Europe/Paris")).entrees().get(0).ligne1());
+            assertEquals("🎃🎃🎃 fête", Motds.depuis((java.util.Map<?, ?>) lu, PARIS, avis::add).entrees().get(0).ligne1());
         }
     }
 }

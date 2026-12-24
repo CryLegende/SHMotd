@@ -3,11 +3,11 @@ package org.Cry_Legende.sHMotd;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.Cry_Legende.socle.FusionYaml;
+import org.Cry_Legende.socle.FichierYaml;
 import org.slf4j.Logger;
-import org.yaml.snakeyaml.Yaml;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -18,6 +18,7 @@ import java.util.Map;
  */
 final class Textes {
 
+    private static final String FICHIER = "messages.yml";
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
 
     private final Map<String, String> textes;
@@ -26,11 +27,10 @@ final class Textes {
         this.textes = textes;
     }
 
-    /** Lit messages.yml (créé et complété depuis le jar). Un fichier illisible lève une exception. */
+    /** Lit messages.yml, créé et complété depuis le jar. Un fichier illisible lève {@link FichierYaml.Illisible}. */
     static Textes charger(Path dossier, Logger logger) throws IOException {
-        String texte = Lecture.lire(dossier, "messages.yml", logger);
-        Map<String, String> fusion = new HashMap<>(aplatir(new Yaml().load(FusionYaml.lecteur(Lecture.jar("messages.yml")))));
-        fusion.putAll(aplatir(new Yaml().load(FusionYaml.lecteur(texte))));
+        Map<String, String> fusion = duJar();
+        fusion.putAll(aplatir(FichierYaml.charger(dossier, FICHIER, logger::info, logger::warn)));
         return new Textes(Map.copyOf(fusion));
     }
 
@@ -38,25 +38,27 @@ final class Textes {
     static Textes chargerOuDefaut(Path dossier, Logger logger) {
         try {
             return charger(dossier, logger);
-        } catch (IOException | RuntimeException e) {
-            logger.error("messages.yml illisible, textes par defaut utilises", e);
-            try {
-                return new Textes(Map.copyOf(aplatir(new Yaml().load(FusionYaml.lecteur(Lecture.jar("messages.yml"))))));
-            } catch (IOException ioe) {
-                return new Textes(Map.of());
-            }
+        } catch (IOException e) {
+            logger.error("Textes du jar utilisés jusqu'à /shmotd reload : {}", e.getMessage());
+            return new Textes(Map.copyOf(duJar()));
         }
     }
 
-    private static Map<String, String> aplatir(Object charge) {
-        Map<String, String> sortie = new HashMap<>();
-        if (charge instanceof Map<?, ?> map) {
-            map.forEach((cle, valeur) -> {
-                if (valeur != null) {
-                    sortie.put(String.valueOf(cle), String.valueOf(valeur));
-                }
-            });
+    private static Map<String, String> duJar() {
+        try {
+            return aplatir(FichierYaml.lire(FICHIER, FichierYaml.duJar(FICHIER)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
+    }
+
+    private static Map<String, String> aplatir(Map<String, Object> charge) {
+        Map<String, String> sortie = new HashMap<>();
+        charge.forEach((cle, valeur) -> {
+            if (valeur != null) {
+                sortie.put(cle, String.valueOf(valeur));
+            }
+        });
         return sortie;
     }
 

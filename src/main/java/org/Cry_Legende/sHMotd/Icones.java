@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHMotd;
 
 import com.velocitypowered.api.util.Favicon;
+import org.Cry_Legende.socle.FichierYaml;
 import org.slf4j.Logger;
 
 import javax.imageio.ImageIO;
@@ -58,7 +59,7 @@ final class Icones {
         Map<String, Favicon> icones = new TreeMap<>();
         if (!Files.isDirectory(dossier)) {
             Files.createDirectories(dossier);
-            Fichiers.commeLeDossier(dossier);
+            FichierYaml.commeLeDossier(dossier);
             return new Icones(icones);
         }
         try (Stream<Path> fichiers = Files.list(dossier)) {
@@ -70,12 +71,12 @@ final class Icones {
                 try (InputStream in = Files.newInputStream(f)) {
                     BufferedImage image = ImageIO.read(in);
                     if (image == null || image.getWidth() != 64 || image.getHeight() != 64) {
-                        logger.warn("Icone {} ignoree : il faut une image PNG de 64 x 64 pixels.", fichier);
+                        logger.warn("Icône {} ignorée : il faut une image PNG de 64 x 64 pixels.", fichier);
                         continue;
                     }
                     icones.put(fichier.substring(0, fichier.length() - 4), Favicon.create(image));
                 } catch (IOException | RuntimeException e) {
-                    logger.warn("Icone {} illisible : {}", fichier, e.getMessage());
+                    logger.warn("Icône {} illisible : {}", fichier, e.getMessage());
                 }
             }
         }

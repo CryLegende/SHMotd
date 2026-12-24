@@ -11,9 +11,8 @@ import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.ServerPing;
 import com.velocitypowered.api.util.Favicon;
-import org.Cry_Legende.socle.FusionYaml;
+import org.Cry_Legende.socle.FichierYaml;
 import org.slf4j.Logger;
-import org.yaml.snakeyaml.Yaml;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -21,7 +20,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 @Plugin(
     id = "shmotd",
@@ -60,10 +58,10 @@ public class SHMotd {
         try {
             etat = lire();
             Etat e = etat;
-            logger.info("{} texte(s), {} icone(s) ; liste des serveurs {}.", e.motds().entrees().size(),
-                e.icones().nombre(), e.reglages().actif() ? "geree par SHMotd" : "laissee a Velocity (actif: false)");
+            logger.info("{} texte(s), {} icône(s) ; liste des serveurs {}.", e.motds().entrees().size(),
+                e.icones().nombre(), e.reglages().actif() ? "gérée par SHMotd" : "laissée à Velocity (actif: false)");
         } catch (Illisible e) {
-            logger.error("{} illisible ({}), la liste des serveurs reste celle de Velocity jusqu'a /shmotd reload",
+            logger.error("{} illisible ({}), la liste des serveurs reste celle de Velocity jusqu'à /shmotd reload",
                 e.fichier, e.getMessage());
         }
     }
@@ -72,8 +70,10 @@ public class SHMotd {
     private static final class Illisible extends Exception {
         final String fichier;
 
-        Illisible(String fichier, Throwable cause) {
-            super(cause.getMessage(), cause);
+        Illisible(String fichier, Exception cause) {
+            // Le fichier est nommé à part : du socle, la ligne et le problème suffisent
+            super(cause instanceof FichierYaml.Illisible i ? (i.ligne() > 0 ? "ligne " + i.ligne() + ", " : "") + i.probleme()
+                : cause.getMessage(), cause);
             this.fichier = fichier;
         }
     }
@@ -82,15 +82,14 @@ public class SHMotd {
     private Etat lire() throws Illisible {
         Reglages reglages;
         try {
-            Object config = new Yaml().load(FusionYaml.lecteur(Lecture.lire(dossier, "config.yml", logger)));
-            reglages = Reglages.depuis(config instanceof Map<?, ?> m ? m : Map.of());
+            reglages = Reglages.depuis(FichierYaml.charger(dossier, "config.yml", logger::info, logger::warn));
         } catch (IOException | RuntimeException e) {
             throw new Illisible("config.yml", e);
         }
         Motds motds;
         try {
-            Object liste = new Yaml().load(FusionYaml.lecteur(Lecture.lire(dossier, "motds.yml", logger, "motds")));
-            motds = Motds.depuis(liste instanceof Map<?, ?> m ? m : Map.of(), reglages.fuseau());
+            motds = Motds.depuis(FichierYaml.charger(dossier, "motds.yml", logger::info, logger::warn, "motds"),
+                reglages.fuseau(), logger::warn);
         } catch (IOException | RuntimeException e) {
             throw new Illisible("motds.yml", e);
         }
@@ -102,7 +101,7 @@ public class SHMotd {
         }
         for (Motds.Entree e : motds.entrees()) {
             if (!e.icone().isEmpty() && !e.icone().equals("random") && !icones.existe(e.icone())) {
-                logger.warn("motds.{} : l'icone « {} » n'existe pas dans icones/.", e.nom(), e.icone());
+                logger.warn("motds.{} : l'icône « {} » n'existe pas dans icones/.", e.nom(), e.icone());
             }
         }
         return new Etat(reglages, motds, icones);
@@ -116,26 +115,25 @@ public class SHMotd {
         Textes neufs;
         try {
             neufs = Textes.charger(dossier, logger);
-        } catch (IOException | RuntimeException e) {
-            return echec("messages.yml", e);
+        } catch (IOException e) {
+            return echec(new Illisible("messages.yml", e));
         }
         Etat neuf;
         try {
             neuf = lire();
         } catch (Illisible e) {
-            return echec(e.fichier, e);
+            return echec(e);
         }
         textes = neufs;
         etat = neuf;
-        logger.info("Configuration rechargee : {} texte(s), {} icone(s).", neuf.motds().entrees().size(),
+        logger.info("Configuration rechargée : {} texte(s), {} icône(s).", neuf.motds().entrees().size(),
             neuf.icones().nombre());
         return new Rechargement(null, null);
     }
 
-    private Rechargement echec(String fichier, Exception e) {
-        String erreur = String.valueOf(e.getMessage()).replace("&", "").replaceAll("\\s+", " ").trim();
-        logger.warn("{} illisible, configuration inchangee : {}", fichier, erreur);
-        return new Rechargement(fichier, erreur);
+    private Rechargement echec(Illisible e) {
+        logger.warn("{} illisible, configuration inchangée : {}", e.fichier, e.getMessage());
+        return new Rechargement(e.fichier, String.valueOf(e.getMessage()));
     }
 
     /** Liste des serveurs : texte, icône et nombre de joueurs. Aucune lecture de fichier, aucun calcul lourd. */
