@@ -211,7 +211,7 @@ public class SHMotd {
                 source.sendMessage(textes.get(m.actif(maintenant) ? "status-ligne-active" : "status-ligne",
                     "nom", m.nom(), "periode", periode));
             }
-            Compteur c = Compteur.calculer(proxy.getPlayerCount(), 0, e.reglages());
+            Compteur c = Compteur.calculer(proxy.getPlayerCount(), proxy.getConfiguration().getShowMaxPlayers(), e.reglages());
             source.sendMessage(textes.get("status-joueurs", "reels", String.valueOf(proxy.getPlayerCount()),
                 "affiches", String.valueOf(c.affiches()), "maximum", String.valueOf(c.maximum()),
                 "icones", e.icones().nombre() == 0 ? "-" : String.join(", ", e.icones().noms())));

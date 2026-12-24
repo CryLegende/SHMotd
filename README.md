@@ -22,7 +22,7 @@ Ce que le joueur lit dans la liste des serveurs de Minecraft avant de se connect
 - **Le nombre de joueurs** : le maximum affiché, et des joueurs fictifs en pourcentage des joueurs réels (réels x (1 + pourcentage / 100), arrondi au-dessus, jamais au-dessus du maximum).
 - Tout se relit à chaud avec `/shmotd reload` ; un fichier illisible annule le rechargement et l'ancienne configuration reste en place. Le travail à chaque rafraîchissement de la liste se résume à choisir une entrée et lire des valeurs déjà prêtes.
 
-Prévu pour : **Proxy** (pas encore installé).
+Utilisé sur : **Proxy**.
 
 ## Dépendances
 
