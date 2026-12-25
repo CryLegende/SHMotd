@@ -24,7 +24,7 @@ import java.util.Locale;
 @Plugin(
     id = "shmotd",
     name = "SHMotd",
-    version = "1.0.0",
+    version = "1.0.1",
     description = "Liste des serveurs : texte à deux lignes, icône et nombre de joueurs, avec des textes qui s'allument et s'éteignent à des dates.",
     authors = {"Cry_Legende"}
 )
